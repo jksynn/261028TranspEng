@@ -67,6 +67,7 @@ export default function LecturesPage() {
             buttonLabel="조교: 전체 구성 조언"
             outputTitle="[조교: 전체 구성 조언] 강의 자료"
             source="강의 자료"
+            materials={data.map((l) => `L:${l.id}`)}
             buildPrompt={() => overallAdvicePrompt('강의 자료', data.map(describeLecture))}
           />
         </div>
@@ -105,6 +106,7 @@ export default function LecturesPage() {
                             buttonLabel="조교 조언"
                             outputTitle={`[조교 조언] 강의 자료 · ${l.subject} · ${l.title}`}
                             source="강의 자료"
+                            materials={[`L:${l.id}`]}
                             buildPrompt={() => itemAdvicePrompt(describeLecture(l))}
                           />
                         </div>

@@ -122,6 +122,7 @@ export default function AdminContentsPage() {
           {
             title: `[${kindLabel} ${i + 1}/${cards.length}] ${title.trim()}`,
             source: 'Contents Output',
+            materials: chosen.map((m) => m.key),
             content: `${settingsLine}\n${materialsHeader}\n\n그림 속 문구:\n${card.heading}\n${card.body}`,
             model: GEMINI_IMAGE_MODEL,
           },
@@ -149,6 +150,7 @@ export default function AdminContentsPage() {
       saveTutorOutput({
         title: `[${kindLabel} 문구] ${title.trim()}`,
         source: 'Contents Output',
+        materials: chosen.map((m) => m.key),
         content: `${settingsLine}\n${materialsHeader}\n\n${cards.map((c, i) => `${i + 1}장\n${c.heading}\n${c.body}${c.check ? `\n(메모: ${c.check})` : ''}`).join('\n\n')}`,
         model: GEMINI_TUTOR_MODEL,
       })

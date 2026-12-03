@@ -107,6 +107,7 @@ export default function AdminTutorPage() {
       saveTutorOutput({
         title: `[조교와 대화] ${firstQuestion}`,
         source: '조교와 대화',
+        materials: chosen.map((m) => m.key),
         content: `${materialsHeader}\n\n${transcriptOf(turns)}`,
         model: GEMINI_TUTOR_MODEL,
       })
@@ -141,6 +142,7 @@ export default function AdminTutorPage() {
         {
           title: `[조교 이미지] ${firstQuestion}`,
           source: '조교와 대화',
+          materials: chosen.map((m) => m.key),
           content: `${materialsHeader}\n\n이미지 지시문 (조교 작성):\n${image.prompt}`,
           model: GEMINI_IMAGE_MODEL,
         },

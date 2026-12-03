@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteTutorOutput, getTutorImage, listTutorOutputs, type TutorOutput } from '../services/tutorOutputs'
+import { deleteTutorOutput, exportTutorOutputs, getTutorImage, listTutorOutputs, type TutorOutput } from '../services/tutorOutputs'
 import { formatDate } from '../utils/format'
 
 // 저장된 이미지 (펼쳤을 때만 IndexedDB 에서 불러옴)
@@ -48,6 +48,29 @@ export default function TutorOutputs() {
     }
   }
 
+  const [exportMsg, setExportMsg] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+
+  // Output 전체(글 + 이미지)를 JSON 파일 하나로 내려받기 → Obsidian 보관함 가져오기에 사용
+  const exportAll = async () => {
+    setExporting(true)
+    setExportMsg(null)
+    try {
+      const { blob, count, missingImages } = await exportTutorOutputs()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'trafficlab-outputs.json'
+      a.click()
+      URL.revokeObjectURL(url)
+      setExportMsg(`${count}개를 trafficlab-outputs.json 으로 내려받았습니다.${missingImages ? ` (이미지 ${missingImages}개는 이 브라우저에서 찾지 못해 빠졌습니다)` : ''}`)
+    } catch {
+      setExportMsg('내보내지 못했습니다. 다시 시도해 주세요.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const remove = (o: TutorOutput) => {
     if (!window.confirm(`'${o.title}'을(를) 삭제할까요?`)) return
     deleteTutorOutput(o.id)
@@ -58,9 +81,15 @@ export default function TutorOutputs() {
     <section aria-labelledby="outputs-title" className="card mb-8 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="outputs-title" className="text-lg">Output (저장된 조교 결과물 {items.length}개)</h2>
-        <button type="button" className="btn-outline" onClick={() => setItems(listTutorOutputs())}>새로고침</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-outline" onClick={() => void exportAll()} disabled={exporting || items.length === 0}>
+            {exporting ? '내보내는 중...' : 'Output 전체 내보내기'}
+          </button>
+          <button type="button" className="btn-outline" onClick={() => setItems(listTutorOutputs())}>새로고침</button>
+        </div>
       </div>
-      <p className="text-sm text-slate-600">이 브라우저에만 저장됩니다. 오래 보관하려면 [txt 내려받기]로 파일을 받아 두세요.</p>
+      <p className="text-sm text-slate-600">이 브라우저에만 저장됩니다. 오래 보관하려면 [txt 내려받기]로 파일을 받아 두세요. [Output 전체 내보내기]는 글과 이미지를 파일 하나로 받아 Obsidian 보관함으로 가져올 때 씁니다.</p>
+      {exportMsg && <p role="status" className="text-sm text-green-700">{exportMsg}</p>}
       {items.length === 0 ? (
         <p className="text-sm text-slate-500">아직 저장된 결과물이 없습니다. 강의·연구 자료의 [조교 조언]이나 [조교와 대화]에서 [Output에 저장]을 누르세요.</p>
       ) : (
