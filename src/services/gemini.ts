@@ -56,20 +56,27 @@ async function checkModel(key: string, model: string): Promise<ModelCheck> {
   }
 }
 
-// 조교 모델로 글을 생성합니다. 키는 이 브라우저에 저장된 것을 씁니다.
-export async function generateTutorText(systemText: string, userText: string): Promise<string> {
+// 대화 한 턴 (Gemini 형식: user = 교수, model = 조교)
+export interface ChatTurn {
+  role: 'user' | 'model'
+  text: string
+}
+
+interface ResponsePart {
+  text?: string
+  inlineData?: { mimeType: string; data: string }
+}
+
+// Gemini generateContent 공통 호출. 키는 이 브라우저에 저장된 것을 씁니다.
+async function callGemini(model: string, payload: object): Promise<ResponsePart[]> {
   const key = getGeminiKey()
   if (!key) throw new Error('Gemini API 키가 없습니다. 멤버 관리 화면 맨 위 [Gemini API 설정]에서 먼저 저장해 주세요.')
   let res: Response
   try {
-    res = await fetch(`${API_BASE}/models/${GEMINI_TUTOR_MODEL}:generateContent`, {
+    res = await fetch(`${API_BASE}/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemText }] },
-        contents: [{ role: 'user', parts: [{ text: userText }] }],
-        generationConfig: { temperature: 0.3 },
-      }),
+      body: JSON.stringify(payload),
     })
   } catch {
     throw new Error('인터넷 연결 또는 브라우저 차단으로 Gemini에 요청하지 못했습니다.')
@@ -79,10 +86,41 @@ export async function generateTutorText(systemText: string, userText: string): P
     const detail = body?.error?.message ?? ''
     throw new Error(`Gemini 오류 (${res.status}) ${detail}`.trim())
   }
-  const parts: { text?: string }[] = body?.candidates?.[0]?.content?.parts ?? []
+  return body?.candidates?.[0]?.content?.parts ?? []
+}
+
+// 조교 모델: 앞 대화 전체(history)를 함께 보내 이어서 답하게 합니다.
+export async function generateTutorChat(systemText: string, history: ChatTurn[]): Promise<string> {
+  const parts = await callGemini(GEMINI_TUTOR_MODEL, {
+    systemInstruction: { parts: [{ text: systemText }] },
+    contents: history.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+    generationConfig: { temperature: 0.3 },
+  })
   const text = parts.map((p) => p.text ?? '').join('').trim()
   if (!text) throw new Error('Gemini가 빈 답변을 보냈습니다. 잠시 후 다시 시도해 주세요.')
   return text
+}
+
+// 조교 모델: 한 번 묻고 답 받기
+export function generateTutorText(systemText: string, userText: string): Promise<string> {
+  return generateTutorChat(systemText, [{ role: 'user', text: userText }])
+}
+
+// 이미지 모델: 그림 한 장을 만들어 data URL 로 돌려줍니다.
+export async function generateImage(prompt: string): Promise<{ dataUrl: string; note: string }> {
+  const parts = await callGemini(GEMINI_IMAGE_MODEL, {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+  })
+  const img = parts.find((p) => p.inlineData?.data)
+  if (!img?.inlineData) {
+    const said = parts.map((p) => p.text ?? '').join(' ').trim()
+    throw new Error(`이미지가 만들어지지 않았습니다.${said ? ` 모델 응답: ${said}` : ''}`)
+  }
+  return {
+    dataUrl: `data:${img.inlineData.mimeType};base64,${img.inlineData.data}`,
+    note: parts.map((p) => p.text ?? '').join(' ').trim(),
+  }
 }
 
 export async function testGeminiConnection(key: string): Promise<ModelCheck[]> {

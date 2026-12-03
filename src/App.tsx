@@ -1,4 +1,5 @@
 import AdminMembersPage from './pages/AdminMembersPage'
+import AdminTutorPage from './pages/AdminTutorPage'
 import QuestionsPage from './pages/QuestionsPage'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/discussions" element={<DiscussionsPage />} />
         <Route path="/questions" element={<QuestionsPage />} />
         <Route path="/admin/members" element={<AdminMembersPage />} />
+        <Route path="/admin/tutor" element={<AdminTutorPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />

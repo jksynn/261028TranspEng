@@ -1,6 +1,23 @@
-import { useState } from 'react'
-import { deleteTutorOutput, listTutorOutputs, type TutorOutput } from '../services/tutorOutputs'
+import { useEffect, useState } from 'react'
+import { deleteTutorOutput, getTutorImage, listTutorOutputs, type TutorOutput } from '../services/tutorOutputs'
 import { formatDate } from '../utils/format'
+
+// 저장된 이미지 (펼쳤을 때만 IndexedDB 에서 불러옴)
+function OutputImage({ o }: { o: TutorOutput }) {
+  const [src, setSrc] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    getTutorImage(o.id).then((d) => setSrc(d ?? null)).catch(() => setSrc(null))
+  }, [o.id])
+  if (src === undefined) return <p className="text-sm text-slate-500">이미지를 불러오는 중...</p>
+  if (src === null) return <p className="text-sm text-red-700">이 브라우저에서 이미지를 찾을 수 없습니다.</p>
+  const ext = src.startsWith('data:image/jpeg') ? 'jpg' : 'png'
+  return (
+    <div className="mb-3">
+      <img src={src} alt={o.title} className="max-h-[480px] rounded-md border border-slate-200" />
+      <a href={src} download={`${o.createdAt.slice(0, 10)}_조교이미지.${ext}`} className="btn-outline mt-2">이미지 내려받기</a>
+    </div>
+  )
+}
 
 const fileName = (o: TutorOutput) =>
   `${o.createdAt.slice(0, 10)}_${o.title.replace(/[\\/:*?"<>|[\]]/g, '').replace(/\s+/g, '_').slice(0, 60)}.txt`
@@ -19,6 +36,7 @@ function download(o: TutorOutput) {
 export default function TutorOutputs() {
   const [items, setItems] = useState<TutorOutput[]>(() => listTutorOutputs())
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set())
 
   const copy = async (o: TutorOutput) => {
     try {
@@ -38,22 +56,26 @@ export default function TutorOutputs() {
   return (
     <section aria-labelledby="outputs-title" className="card mb-8 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="outputs-title" className="text-lg">Output (저장된 조교 조언 {items.length}개)</h2>
+        <h2 id="outputs-title" className="text-lg">Output (저장된 조교 결과물 {items.length}개)</h2>
         <button type="button" className="btn-outline" onClick={() => setItems(listTutorOutputs())}>새로고침</button>
       </div>
       <p className="text-sm text-slate-600">이 브라우저에만 저장됩니다. 오래 보관하려면 [txt 내려받기]로 파일을 받아 두세요.</p>
       {items.length === 0 ? (
-        <p className="text-sm text-slate-500">아직 저장된 조언이 없습니다. 강의 자료·연구 자료 화면에서 [조교 조언]을 받은 뒤 [Output에 저장]을 누르세요.</p>
+        <p className="text-sm text-slate-500">아직 저장된 결과물이 없습니다. 강의·연구 자료의 [조교 조언]이나 [조교와 대화]에서 [Output에 저장]을 누르세요.</p>
       ) : (
         <ul className="space-y-2">
           {items.map((o) => (
             <li key={o.id} className="rounded-md border border-slate-200">
-              <details>
+              <details onToggle={(e) => {
+                const isOpen = (e.currentTarget as HTMLDetailsElement).open
+                setOpenIds((s) => { const n = new Set(s); if (isOpen) n.add(o.id); else n.delete(o.id); return n })
+              }}>
                 <summary className="cursor-pointer px-4 py-3 text-sm">
-                  <span className="font-medium">{o.title}</span>
+                  <span className="font-medium">{o.hasImage && '🖼 '}{o.title}</span>
                   <span className="ml-2 text-slate-500">{formatDate(o.createdAt)}</span>
                 </summary>
                 <div className="border-t border-slate-200 px-4 py-3">
+                  {o.hasImage && openIds.has(o.id) && <OutputImage o={o} />}
                   <div className="whitespace-pre-wrap text-sm leading-relaxed">{o.content}</div>
                   <p className="mt-2 text-xs text-slate-500">모델: {o.model}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
