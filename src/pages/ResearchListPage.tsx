@@ -9,6 +9,8 @@ import ResearchForm from '../components/ResearchForm'
 import Loading from '../components/Loading'
 import ErrorMessage from '../components/ErrorMessage'
 import EmptyState from '../components/EmptyState'
+import TutorAdvice from '../components/TutorAdvice'
+import { describeResearch, itemAdvicePrompt, overallAdvicePrompt } from '../services/tutor'
 
 export default function ResearchListPage() {
   const { role } = useAuth()
@@ -73,8 +75,34 @@ export default function ResearchListPage() {
       {loading && !data && <Loading />}
       {error && <ErrorMessage message={error} onRetry={reload} />}
       {data && filtered.length === 0 && <EmptyState text="조건에 맞는 연구가 없습니다." />}
+
+      {role === 'admin' && data && data.length > 0 && (
+        <div className="mb-6">
+          <TutorAdvice
+            primary
+            buttonLabel="조교: 전체 구성 조언"
+            outputTitle="[조교: 전체 구성 조언] 연구 자료"
+            source="연구 자료"
+            buildPrompt={() => overallAdvicePrompt('연구 자료', data.map(describeResearch))}
+          />
+        </div>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map((r) => <ResearchCard key={r.id} research={r} />)}
+        {filtered.map((r) => (
+          <ResearchCard
+            key={r.id}
+            research={r}
+            footer={role === 'admin' ? (
+              <TutorAdvice
+                buttonLabel="조교 조언"
+                outputTitle={`[조교 조언] 연구 자료 · ${r.title}`}
+                source="연구 자료"
+                buildPrompt={() => itemAdvicePrompt(describeResearch(r))}
+              />
+            ) : undefined}
+          />
+        ))}
       </div>
     </div>
   )
