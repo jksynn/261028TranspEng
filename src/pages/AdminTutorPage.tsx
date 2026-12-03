@@ -1,22 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { lectureService, researchService } from '../services'
-import { useAsync } from '../hooks/useAsync'
 import { useAuth } from '../context/AuthContext'
 import {
   GEMINI_IMAGE_MODEL, GEMINI_TUTOR_MODEL, generateImage, generateTutorChat, generateTutorText, getGeminiKey,
   type ChatTurn,
 } from '../services/gemini'
-import { chatSystemPrompt, describeLecture, describeResearch, imagePromptRequest } from '../services/tutor'
+import { chatSystemPrompt, imagePromptRequest } from '../services/tutor'
 import { saveTutorImageOutput, saveTutorOutput } from '../services/tutorOutputs'
 import PageHeader from '../components/PageHeader'
 import Loading from '../components/Loading'
-import ErrorMessage from '../components/ErrorMessage'
+import MaterialPicker, { useTutorMaterials } from '../components/MaterialPicker'
 
 // 진행 중인 대화는 이 브라우저에 보관해 다른 화면에 다녀와도 이어집니다.
 const CHAT_STORAGE = 'trafficlab:tutor-chat'
 
-interface Material { key: string; group: '강의 자료' | '연구 자료'; label: string; text: string }
 interface ImageResult { dataUrl: string; prompt: string; note: string }
 
 function loadChat(): { selected: string[]; turns: ChatTurn[] } {
@@ -33,14 +30,7 @@ const transcriptOf = (turns: ChatTurn[]) =>
 export default function AdminTutorPage() {
   const { role, loading: authLoading } = useAuth()
   const isAdmin = role === 'admin'
-  const materials = useAsync(async () => {
-    if (!isAdmin) return [] as Material[]
-    const [lectures, research] = await Promise.all([lectureService.list(), researchService.list()])
-    return [
-      ...lectures.map((l): Material => ({ key: `L:${l.id}`, group: '강의 자료', label: `${l.subject} · ${l.title}`, text: describeLecture(l) })),
-      ...research.map((r): Material => ({ key: `R:${r.id}`, group: '연구 자료', label: `${r.category} · ${r.title}`, text: describeResearch(r) })),
-    ]
-  }, [isAdmin])
+  const materials = useTutorMaterials(isAdmin)
 
   const initial = useMemo(loadChat, [])
   const [selected, setSelected] = useState<Set<string>>(new Set(initial.selected))
@@ -70,9 +60,6 @@ export default function AdminTutorPage() {
   const chosen = all.filter((m) => selected.has(m.key))
   const chosenTexts = chosen.map((m) => m.text)
   const hasKey = Boolean(getGeminiKey())
-
-  const toggle = (key: string) =>
-    setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n })
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -178,40 +165,13 @@ export default function AdminTutorPage() {
       )}
 
       {/* 대화 근거 자료 */}
-      <section aria-labelledby="materials-title" className="card mb-6">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="materials-title" className="text-lg">대화 근거 자료 <span className="text-sm font-normal text-slate-600">({chosen.length}개 선택)</span></h2>
-          <div className="flex gap-2">
-            <button type="button" className="btn-outline" onClick={() => setSelected(new Set(all.map((m) => m.key)))} disabled={all.length === 0}>전체 선택</button>
-            <button type="button" className="btn-outline" onClick={() => setSelected(new Set())} disabled={chosen.length === 0}>선택 해제</button>
-          </div>
-        </div>
-        {materials.loading && !materials.data && <Loading />}
-        {materials.error && <ErrorMessage message={materials.error} onRetry={materials.reload} />}
-        {materials.data && all.length === 0 && <p className="text-sm text-slate-600">등록된 강의·연구 자료가 없습니다.</p>}
-        {all.length > 0 && (
-          <div className="grid max-h-64 gap-4 overflow-y-auto sm:grid-cols-2">
-            {(['강의 자료', '연구 자료'] as const).map((g) => (
-              <fieldset key={g}>
-                <legend className="label">{g}</legend>
-                <ul className="space-y-1">
-                  {all.filter((m) => m.group === g).map((m) => (
-                    <li key={m.key}>
-                      <label className="flex cursor-pointer items-start gap-2 text-sm">
-                        <input type="checkbox" className="mt-1" checked={selected.has(m.key)} onChange={() => toggle(m.key)} />
-                        <span>{m.label}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </fieldset>
-            ))}
-          </div>
-        )}
-        <p className="mt-3 text-xs text-slate-500">
-          조교는 자료의 등록 정보(제목·설명·요약·태그·링크 이름)만 봅니다. 링크된 파일 내용은 보지 못합니다. 대화 중에 자료를 바꾸면 다음 질문부터 적용됩니다.
-        </p>
-      </section>
+      <MaterialPicker
+        title="대화 근거 자료"
+        materials={materials}
+        selected={selected}
+        onChange={setSelected}
+        note="조교는 자료의 등록 정보(제목·설명·요약·태그·링크 이름)만 봅니다. 링크된 파일 내용은 보지 못합니다. 대화 중에 자료를 바꾸면 다음 질문부터 적용됩니다."
+      />
 
       {/* 버튼 줄 */}
       <div className="mb-4 flex flex-wrap gap-2">

@@ -110,6 +110,84 @@ Write one image prompt that visualizes the main concept discussed most recently 
   }
 }
 
+// ---------- Contents Output: 이미지 만들기 ----------
+export type ContentFormat = 'cardnews' | 'slide'
+
+export const CONTENT_FORMATS: Record<ContentFormat, { label: string; ratio: '1:1' | '16:9'; en: string }> = {
+  cardnews: { label: '카드뉴스 (정사각형 1:1)', ratio: '1:1', en: 'a square 1:1 social-media card-news image' },
+  slide: { label: '수업 슬라이드 (가로 16:9)', ratio: '16:9', en: 'a wide 16:9 university lecture presentation slide' },
+}
+
+export const CONTENT_STYLES = [
+  { id: 'clean', label: '깔끔한 도식형', en: 'clean flat infographic style, navy blue and white palette, simple line icons, generous whitespace' },
+  { id: 'soft', label: '부드러운 일러스트형', en: 'soft pastel flat illustration style, friendly and warm, rounded shapes' },
+  { id: 'chalk', label: '칠판 판서형', en: 'dark green chalkboard background with white and yellow chalk-style drawings' },
+  { id: 'mono', label: '미니멀 흑백형', en: 'minimal black-and-white style, thin lines, strong typography, lots of whitespace' },
+] as const
+export type ContentStyleId = (typeof CONTENT_STYLES)[number]['id']
+
+export interface CardCopy {
+  heading: string // 그림에 들어갈 제목
+  body: string // 그림에 들어갈 본문 (줄바꿈 유지)
+  check: string // 교수님 확인용 메모 (그림에 들어가지 않음)
+}
+
+export const CARD_LIMITS: Record<ContentFormat, { heading: number; body: number }> = {
+  cardnews: { heading: 18, body: 60 },
+  slide: { heading: 22, body: 90 },
+}
+
+export function cardCopyPrompt(opts: {
+  materialsText: string[]; count: number; format: ContentFormat; title: string
+}): TutorPrompt {
+  const lim = CARD_LIMITS[opts.format]
+  const kind = opts.format === 'cardnews' ? '카드뉴스' : '수업 슬라이드'
+  return {
+    system: `당신은 교통공학 교수를 돕는 강의 조교입니다. 교수가 학생용 ${kind} 이미지를 만들려고 합니다. 각 장에 들어갈 한국어 문구를 쓰세요.
+
+반드시 지킬 규칙:
+1. 아래 '근거 자료'에 있는 내용만 쓰세요. 자료에 없는 사실·수치·공식·예시·출처는 절대 넣지 마세요.
+2. 링크된 파일 내용은 볼 수 없습니다. 근거 자료만으로 채우기 어려운 장은 내용을 지어내지 말고, 자료에 있는 내용을 짧게 다시 정리하거나 문구를 줄이세요. 그리고 그 장의 check 에 '확인 필요: (무엇을 확인할지)'를 쓰세요.
+3. 정확히 ${opts.count}장을 쓰세요. 1장은 표지로, heading 에 제목을 그대로 쓰고 body 에는 한 줄 소개를 쓰세요.
+4. heading 은 ${lim.heading}자 이내, body 는 ${lim.body}자 이내. 그림 속 글자로 들어가므로 짧고 쉬운 말로 쓰세요. body 는 2~3줄로 나누어 줄바꿈(\\n)을 넣으세요.
+5. 마크다운 기호, 이모지, 따옴표 장식을 쓰지 마세요.
+6. check 는 교수님만 보는 메모입니다(그림에 들어가지 않음). 확인할 것이 없으면 빈 문자열로 두세요.
+
+JSON 으로만 답하세요: {"cards":[{"heading":"...","body":"...","check":"..."}]}`,
+    user: `제목: ${opts.title}
+형식: ${kind}
+장수: ${opts.count}
+
+=== 근거 자료 (${opts.materialsText.length}개) ===
+${opts.materialsText.join('\n\n')}`,
+  }
+}
+
+// 이미지 모델에 줄 지시문. 문구는 교수님이 확정한 그대로 넣습니다(조교가 다시 쓰지 않음).
+export function cardImagePrompt(opts: {
+  format: ContentFormat; style: ContentStyleId; title: string; index: number; total: number; card: CardCopy
+}): string {
+  const f = CONTENT_FORMATS[opts.format]
+  const style = CONTENT_STYLES.find((s) => s.id === opts.style) ?? CONTENT_STYLES[0]
+  const bodyLines = opts.card.body.split('\n').map((l) => l.trim()).filter(Boolean)
+  return `Create ${f.en} (aspect ratio ${f.ratio}). This is image ${opts.index} of ${opts.total} in one consistent series titled "${opts.title}"${opts.index === 1 ? ' (this is the cover)' : ''}.
+Visual style: ${style.en}. Keep the same layout, colors, and fonts across the whole series.
+
+TEXT RULES (most important):
+- Render the Korean text below EXACTLY as written, character for character. Do not translate, paraphrase, shorten, add, or correct any word.
+- Use a clean, bold, highly legible Korean sans-serif font, large size, high contrast against the background.
+- Keep each line break exactly as given.
+- Do not add ANY other text: no extra titles, captions, numbers, page numbers, labels, watermarks, logos, or English words.
+
+Heading (large, top):
+"${opts.card.heading.trim()}"
+
+Body (smaller, ${bodyLines.length} line${bodyLines.length === 1 ? '' : 's'}):
+${bodyLines.map((l) => `"${l}"`).join('\n') || '(none)'}
+
+Illustration: add only a simple supporting visual (icons or a simple schematic related to transportation engineering) that contains no text, no numbers, and no data.`
+}
+
 export async function overallAdvicePrompt(sectionName: string, materialsText: string[]): Promise<TutorPrompt> {
   return {
     system: SYSTEM,
