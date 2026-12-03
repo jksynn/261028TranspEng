@@ -1,6 +1,7 @@
 import AdminMembersPage from './pages/AdminMembersPage'
 import AdminTutorPage from './pages/AdminTutorPage'
 import AdminContentsPage from './pages/AdminContentsPage'
+import AdminObsidianPage from './pages/AdminObsidianPage'
 import QuestionsPage from './pages/QuestionsPage'
 import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/admin/members" element={<AdminMembersPage />} />
         <Route path="/admin/tutor" element={<AdminTutorPage />} />
         <Route path="/admin/contents" element={<AdminContentsPage />} />
+        <Route path="/admin/obsidian" element={<AdminObsidianPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="*" element={<NotFoundPage />} />

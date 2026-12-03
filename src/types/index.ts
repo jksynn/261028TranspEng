@@ -37,6 +37,8 @@ export interface Lecture {
   title: string
   description: string
   links: LinkItem[]
+  /** Obsidian 보관함에서 올린 자료면 원본 노트 경로 (예: '4_개념지도/성장행렬.md'). 다시 올릴 때 같은 자료를 고칩니다. */
+  sourceNote?: string
   createdAt: string
 }
 

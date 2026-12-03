@@ -93,7 +93,7 @@ export default function LecturesPage() {
                 ) : (
                   <article key={l.id} className="card">
                     <h3 className="text-base">{l.title}</h3>
-                    {l.description && <p className="mt-1 text-sm text-slate-700">{l.description}</p>}
+                    {l.description && <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{l.description}</p>}
                     <div className="mt-3"><LinkList links={l.links} /></div>
                     {role === 'admin' && (
                       <>
