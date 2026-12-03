@@ -9,6 +9,8 @@ import LinkList from '../components/LinkList'
 import Loading from '../components/Loading'
 import ErrorMessage from '../components/ErrorMessage'
 import EmptyState from '../components/EmptyState'
+import TutorAdvice from '../components/TutorAdvice'
+import { describeLecture, itemAdvicePrompt, overallAdvicePrompt } from '../services/tutor'
 
 export default function LecturesPage() {
   const { role } = useAuth()
@@ -58,6 +60,18 @@ export default function LecturesPage() {
       {error && <ErrorMessage message={error} onRetry={reload} />}
       {data?.length === 0 && <EmptyState text="등록된 강의 자료가 없습니다." />}
 
+      {role === 'admin' && data && data.length > 0 && (
+        <div className="mb-6">
+          <TutorAdvice
+            primary
+            buttonLabel="조교: 전체 구성 조언"
+            outputTitle="[조교: 전체 구성 조언] 강의 자료"
+            source="강의 자료"
+            buildPrompt={() => overallAdvicePrompt('강의 자료', data.map(describeLecture))}
+          />
+        </div>
+      )}
+
       <div className="space-y-8">
         {grouped.map(([subject, items]) => (
           <section key={subject} aria-labelledby={`subj-${subject}`}>
@@ -81,10 +95,20 @@ export default function LecturesPage() {
                     {l.description && <p className="mt-1 text-sm text-slate-700">{l.description}</p>}
                     <div className="mt-3"><LinkList links={l.links} /></div>
                     {role === 'admin' && (
-                      <div className="mt-3 flex gap-2">
-                        <button type="button" className="btn-outline" onClick={() => setEditingId(l.id)}>수정</button>
-                        <button type="button" className="btn-danger" onClick={() => handleDelete(l.id)}>삭제</button>
-                      </div>
+                      <>
+                        <div className="mt-3 flex gap-2">
+                          <button type="button" className="btn-outline" onClick={() => setEditingId(l.id)}>수정</button>
+                          <button type="button" className="btn-danger" onClick={() => handleDelete(l.id)}>삭제</button>
+                        </div>
+                        <div className="mt-3">
+                          <TutorAdvice
+                            buttonLabel="조교 조언"
+                            outputTitle={`[조교 조언] 강의 자료 · ${l.subject} · ${l.title}`}
+                            source="강의 자료"
+                            buildPrompt={() => itemAdvicePrompt(describeLecture(l))}
+                          />
+                        </div>
+                      </>
                     )}
                   </article>
                 ),

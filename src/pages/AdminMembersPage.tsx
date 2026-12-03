@@ -8,6 +8,8 @@ import PageHeader from '../components/PageHeader'
 import Loading from '../components/Loading'
 import ErrorMessage from '../components/ErrorMessage'
 import EmptyState from '../components/EmptyState'
+import GeminiSettings from '../components/GeminiSettings'
+import TutorOutputs from '../components/TutorOutputs'
 
 // 관리자 전용: 가입한 사용자를 승인(member)하거나 승인 취소(visitor)합니다.
 export default function AdminMembersPage() {
@@ -60,6 +62,8 @@ export default function AdminMembersPage() {
 
   return (
     <div>
+      <GeminiSettings />
+      <TutorOutputs />
       <PageHeader title="멤버 관리" description="처음 로그인한 학생을 승인하면 토론과 질문게시판에 참여할 수 있습니다." />
       {users.loading && !users.data && <Loading />}
       {users.error && <ErrorMessage message={users.error} onRetry={users.reload} />}
