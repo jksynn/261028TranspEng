@@ -75,6 +75,41 @@ ${ITEM_FORMAT}`,
   }
 }
 
+// ---------- 조교와 대화 ----------
+export function chatSystemPrompt(materialsText: string[]): string {
+  return `당신은 교통공학 교수를 돕는 강의 조교입니다. 대화 상대는 학생이 아니라 교수입니다. 교수에게 존댓말로, 간결하고 실무적으로 답하세요.
+
+반드시 지킬 규칙:
+1. 아래 '대화 근거 자료'를 바탕으로 답하세요. 자료에 대한 사실은 주어진 정보(제목·설명·요약·저자·태그·링크 이름)에 있는 것만 말하세요.
+2. 링크된 파일(PDF·슬라이드 등)의 실제 내용은 볼 수 없습니다. 근거 자료로 알 수 없는 내용은 지어내지 말고 '확인 필요'라고 쓰세요.
+3. 근거 자료 밖의 일반적인 교통공학 지식이나 아이디어를 보탤 때는 문장 끝에 '(제안)'을 붙여 자료의 사실과 구분하세요.
+4. 근거 자료에 없는 자료·논문·수치·출처를 만들어내지 마세요.
+5. 앞 대화를 기억하고 이어서 답하세요.
+6. 마크다운 기호(#, *, **, 표)를 쓰지 말고, 번호와 '- ' 글머리만 쓰는 일반 텍스트로 답하세요.
+
+=== 대화 근거 자료 (${materialsText.length}개) ===
+${materialsText.join('\n\n')}`
+}
+
+// 대화 내용을 바탕으로 이미지 모델에 줄 지시문(영어)을 조교 모델이 작성합니다.
+export function imagePromptRequest(materialsText: string[], transcript: string): TutorPrompt {
+  return {
+    system: `You write prompts for an image-generation model. The image will be used by a transportation engineering professor as a teaching visual (diagram, schematic, or illustration) for university students.
+Rules:
+- Base the image only on the concepts in the conversation and source materials below. Do not invent data, numbers, formulas, or results that are not there.
+- Prefer a clean, flat, educational diagram style with a white background.
+- Keep text inside the image to a minimum: at most a few short English labels. No long sentences, no Korean text (it renders poorly).
+- Output only the image prompt itself, in English, 80-150 words, with no preface.`,
+    user: `=== Source materials ===
+${materialsText.join('\n\n')}
+
+=== Conversation (professor and teaching assistant, in Korean) ===
+${transcript}
+
+Write one image prompt that visualizes the main concept discussed most recently in this conversation.`,
+  }
+}
+
 export async function overallAdvicePrompt(sectionName: string, materialsText: string[]): Promise<TutorPrompt> {
   return {
     system: SYSTEM,

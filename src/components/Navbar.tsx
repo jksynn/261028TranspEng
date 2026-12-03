@@ -14,7 +14,9 @@ const links = [
 export default function Navbar() {
   const [open, setOpen] = useState(false)
   const { user, role, signOut, loading } = useAuth()
-  const menu = role === 'admin' ? [...links, { to: '/admin/members', label: '멤버 관리' }] : links
+  const menu = role === 'admin'
+    ? [...links, { to: '/admin/tutor', label: '조교와 대화' }, { to: '/admin/members', label: '멤버 관리' }]
+    : links
   const navigate = useNavigate()
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
