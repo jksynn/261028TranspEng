@@ -15,7 +15,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
   const { user, role, signOut, loading } = useAuth()
   const menu = role === 'admin'
-    ? [...links, { to: '/admin/tutor', label: '조교와 대화' }, { to: '/admin/contents', label: 'Contents Output' },{ to: '/admin/members', label: '멤버 관리' }]
+    ? [...links, { to: '/admin/tutor', label: '조교와 대화' }, { to: '/admin/contents', label: 'Contents Output' }, { to: '/admin/obsidian', label: 'Obsidian 올리기' }, { to: '/admin/members', label: '멤버 관리' }]
     : links
   const navigate = useNavigate()
 

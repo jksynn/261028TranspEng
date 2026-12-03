@@ -182,7 +182,9 @@ async function main() {
   for (const d of [MATERIAL_DIR, OUTPUT_DIR, IMAGE_DIR]) if (!dryRun) await fs.mkdir(path.join(vault, d), { recursive: true })
 
   // 1) 자료 읽기
-  const [lectures, research] = await Promise.all([listCollection('lectures'), listCollection('research')])
+  const [allLectures, research] = await Promise.all([listCollection('lectures'), listCollection('research')])
+  // 보관함에서 올린 자료(sourceNote 있음)는 원본 노트가 이미 보관함에 있으므로 다시 가져오지 않습니다.
+  const lectures = allLectures.filter((l) => !l.sourceNote)
   const materials = [
     ...lectures.map((l) => ({ key: `L:${l.id}`, kind: '강의', doc: l, title: l.title ?? '', label: `${l.subject} · ${l.title}` })),
     ...research.map((r) => ({ key: `R:${r.id}`, kind: '연구', doc: r, title: r.title ?? '', label: `${r.category} · ${r.title}` })),
