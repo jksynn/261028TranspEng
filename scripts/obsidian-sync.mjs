@@ -227,6 +227,11 @@ async function main() {
       } else imageLine = '(이미지가 내보내기 파일에 없습니다)\n\n'
     }
     const sourceLinks = keys.map((k) => (materialFile.has(k) ? `- ${linkTo(materialFile.get(k))}` : `- ${k} (사이트에서 지워진 자료)`))
+    if (sourceLinks.length === 0) {
+      // 지금 사이트에 없는 자료: 결과물에 적힌 자료 이름만 글자로 남깁니다.
+      const names = (o.content?.match(/근거 자료:\s*\n((?:- .*\n?)+)/)?.[1] ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
+      for (const n of names) sourceLinks.push(`${n} (지금 사이트에 없는 자료)`)
+    }
     const body = `# ${o.title}
 
 ${imageLine}- 종류: ${o.source}
