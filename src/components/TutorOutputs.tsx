@@ -32,7 +32,8 @@ function download(o: TutorOutput) {
   URL.revokeObjectURL(url)
 }
 
-// 관리자 페이지의 Output 목록 (저장된 조교 조언)
+// 관리자 페이지의 Output 목록 (저장된 조교 결과물)
+// 다른 화면에서 새로 저장했을 때 목록을 갱신하려면 부모가 key 를 바꿔 주면 됩니다.
 export default function TutorOutputs() {
   const [items, setItems] = useState<TutorOutput[]>(() => listTutorOutputs())
   const [copiedId, setCopiedId] = useState<string | null>(null)

@@ -106,12 +106,39 @@ export function generateTutorText(systemText: string, userText: string): Promise
   return generateTutorChat(systemText, [{ role: 'user', text: userText }])
 }
 
-// 이미지 모델: 그림 한 장을 만들어 data URL 로 돌려줍니다.
-export async function generateImage(prompt: string): Promise<{ dataUrl: string; note: string }> {
-  const parts = await callGemini(GEMINI_IMAGE_MODEL, {
-    contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+// 조교 모델: JSON 으로 답 받기 (카드 문구 등)
+export async function generateTutorJson<T>(systemText: string, userText: string): Promise<T> {
+  const parts = await callGemini(GEMINI_TUTOR_MODEL, {
+    systemInstruction: { parts: [{ text: systemText }] },
+    contents: [{ role: 'user', parts: [{ text: userText }] }],
+    generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
   })
+  const text = parts.map((p) => p.text ?? '').join('').trim()
+  try {
+    return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')) as T
+  } catch {
+    throw new Error('조교 답변을 읽지 못했습니다. [문구 만들기]를 다시 눌러 주세요.')
+  }
+}
+
+// 이미지 모델: 그림 한 장을 만들어 data URL 로 돌려줍니다.
+// aspectRatio 를 모델이 받지 않으면 비율 지정 없이 한 번 더 시도합니다(비율은 지시문에도 적혀 있음).
+export async function generateImage(prompt: string, aspectRatio?: '1:1' | '16:9'): Promise<{ dataUrl: string; note: string }> {
+  const request = (withRatio: boolean) => callGemini(GEMINI_IMAGE_MODEL, {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseModalities: ['TEXT', 'IMAGE'],
+      ...(withRatio && aspectRatio ? { imageConfig: { aspectRatio } } : {}),
+    },
+  })
+  let parts: ResponsePart[]
+  try {
+    parts = await request(true)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    if (!aspectRatio || !/imageConfig|aspect/i.test(msg)) throw err
+    parts = await request(false)
+  }
   const img = parts.find((p) => p.inlineData?.data)
   if (!img?.inlineData) {
     const said = parts.map((p) => p.text ?? '').join(' ').trim()
