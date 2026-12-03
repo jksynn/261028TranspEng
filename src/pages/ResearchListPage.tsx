@@ -83,6 +83,7 @@ export default function ResearchListPage() {
             buttonLabel="조교: 전체 구성 조언"
             outputTitle="[조교: 전체 구성 조언] 연구 자료"
             source="연구 자료"
+            materials={data.map((r) => `R:${r.id}`)}
             buildPrompt={() => overallAdvicePrompt('연구 자료', data.map(describeResearch))}
           />
         </div>
@@ -98,6 +99,7 @@ export default function ResearchListPage() {
                 buttonLabel="조교 조언"
                 outputTitle={`[조교 조언] 연구 자료 · ${r.title}`}
                 source="연구 자료"
+                materials={[`R:${r.id}`]}
                 buildPrompt={() => itemAdvicePrompt(describeResearch(r))}
               />
             ) : undefined}

@@ -8,12 +8,13 @@ interface Props {
   buttonLabel: string // 예: '조교 조언'
   outputTitle: string // Output에 저장될 제목
   source: string // '강의 자료' / '연구 자료'
+  materials?: string[] // 근거 자료 번호 ('L:<id>' / 'R:<id>')
   buildPrompt: () => Promise<TutorPrompt>
   primary?: boolean
 }
 
 // [조교 조언] 버튼 + 결과 창 + [Output에 저장]
-export default function TutorAdvice({ buttonLabel, outputTitle, source, buildPrompt, primary }: Props) {
+export default function TutorAdvice({ buttonLabel, outputTitle, source, materials, buildPrompt, primary }: Props) {
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [text, setText] = useState<string | null>(null)
@@ -39,7 +40,7 @@ export default function TutorAdvice({ buttonLabel, outputTitle, source, buildPro
   const save = () => {
     if (!text) return
     try {
-      saveTutorOutput({ title: outputTitle, source, content: text, model: GEMINI_TUTOR_MODEL })
+      saveTutorOutput({ title: outputTitle, source, materials, content: text, model: GEMINI_TUTOR_MODEL })
       setSaved(true)
     } catch {
       setError('브라우저 저장소에 저장하지 못했습니다.')

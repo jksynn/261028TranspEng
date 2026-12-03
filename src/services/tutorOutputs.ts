@@ -10,6 +10,7 @@ export interface TutorOutput {
   content: string
   model: string
   hasImage?: boolean // true면 이미지가 IndexedDB 에 같은 id 로 저장됨
+  materials?: string[] // 근거 자료 번호: 'L:<강의 id>' / 'R:<연구 id>' (Obsidian 링크용)
   createdAt: string
 }
 
@@ -51,6 +52,21 @@ export async function saveTutorImageOutput(
     throw new Error('브라우저에 이미지를 저장하지 못했습니다. 저장 공간이 부족하면 [내려받기]로 파일을 받아 두세요.')
   }
   return item
+}
+
+// Output 전체를 파일 하나(JSON)로 꺼냅니다. 이미지는 data URL 로 함께 담습니다.
+// Obsidian 보관함 가져오기 스크립트(scripts/obsidian-sync.mjs)가 이 파일을 읽습니다.
+export async function exportTutorOutputs(): Promise<{ blob: Blob; count: number; missingImages: number }> {
+  const items = listTutorOutputs()
+  let missingImages = 0
+  const outputs = await Promise.all(items.map(async (o) => {
+    if (!o.hasImage) return o
+    const image = await getTutorImage(o.id).catch(() => undefined)
+    if (!image) missingImages++
+    return { ...o, image: image ?? null }
+  }))
+  const data = { kind: 'trafficlab-outputs', version: 1, exportedAt: new Date().toISOString(), outputs }
+  return { blob: new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), count: items.length, missingImages }
 }
 
 export function deleteTutorOutput(id: string) {
