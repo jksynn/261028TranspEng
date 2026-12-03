@@ -209,7 +209,9 @@ async function main() {
   // 3) 결과물 노트 + 이미지
   for (const o of outputs) {
     const ex = outputIdx.get(String(o.id))
-    const keys = materialKeysOf(o, materials)
+    // 노트 속성(materials)에 자료 번호를 직접 적어 두었으면 그것을 따릅니다 (예전 자료 이름을 지금 자료로 이어 줄 때).
+    const noteKeys = Array.isArray(ex?.fm.materials) ? ex.fm.materials.filter(Boolean) : []
+    const keys = o.materials?.length ? o.materials : noteKeys.length ? noteKeys : materialKeysOf(o, materials)
     let imageLine = ''
     if (o.hasImage) {
       if (o.image) {
